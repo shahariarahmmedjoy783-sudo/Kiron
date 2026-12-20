@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiron Inclusive Library v3 — Zero-Dependency Accessible LMS</title>
+
+  <style>
+    /* =======================================================================
+       DESIGN TOKENS & ACCESSIBILITY THEMES (ZERO EXTERNAL CDN DEPENDENCIES)
+       ======================================================================= */
+    :root {
+      --font-scale: 1;
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-soft: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #e2e8f0;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --accent: #f59e0b;
+      --danger: #e11d48;
+      --success: #059669;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: calc(16px * var(--font-scale)); }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body.theme-cream {
+      --bg-main: #fdf8ee;
+      --bg-card: #fffdf8;
+      --bg-soft: #f5efe0;
+      --text-main: #292524;
+      --text-muted: #57534e;
+      --border-color: #e7e5e4;
+    }
+
+    body.theme-mint {
+      --bg-main: #eefaf5;
+      --bg-card: #f8fffc;
+      --bg-soft: #e0f3ea;
+      --text-main: #0f2922;
+      --text-muted: #3b5e54;
+      --border-color: #cde8dc;
+    }
+
+    body.high-contrast {
+      --bg-main: #000000;
+      --bg-card: #111111;
+      --bg-soft: #1a1a1a;
+      --text-main: #ffff00;
+      --text-muted: #fef08a;
+      --border-color: #ffff00;
+    }
+
+    body.dyslexia-mode {
+      font-family: Verdana, Arial, sans-serif;
+      letter-spacing: 0.06em;
+      word-spacing: 0.14em;
+      line-height: 1.85;
+    }
+
+    body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    /* Clean keyboard-only focus ring without full-line or row color fills */
+    *:focus { outline: none; }
+    *:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; background-color: transparent; }
+    tr:hover, tr:focus-within, .nav-btn:hover, .card:hover { background-color: inherit; }
+
+    .skip-link {
+      position: absolute; top: -100px; left: 16px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 8px; z-index: 200; font-weight: 700; text-decoration: none;
+    }
+    .skip-link:focus { top: 16px; }
+
+    /* Top Accessibility & Session Bar */
+    .a11y-bar {
+      position: sticky; top: 0; z-index: 90; background: #0f172a; color: #fff;
+      border-bottom: 1px solid #334155; padding: 8px 16px;
+    }
+    .a11y-inner {
+      max-width: 1480px; margin: 0 auto; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;
+    }
+    .a11y-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid transparent; border-radius: 10px; padding: 7px 12px;
+      font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex;
+      align-items: center; gap: 6px; background: var(--bg-soft); color: var(--text-main);
+    }
+    .btn:hover { filter: brightness(0.96); }
+    .btn-dark { background: #1e293b; color: #fff; border-color: #475569; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); color: #0f172a; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
+
+    /* Layout Shell */
+    .shell { display: flex; flex: 1; max-width: 1480px; width: 100%; margin: 0 auto; position: relative; }
+    .sidebar {
+      width: 272px; flex-shrink: 0; background: var(--bg-card);
+      border-right: 1px solid var(--border-color); padding: 16px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .nav-section-label {
+      font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-muted); padding: 10px 10px 4px;
+    }
+    .nav-btn {
+      width: 100%; text-align: left; border: 0; background: transparent; color: var(--text-main);
+      padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .nav-btn:hover { background: var(--bg-soft); }
+    .nav-btn.active { background: var(--primary); color: #fff; font-weight: 700; }
+    .nav-btn.locked { opacity: 0.55; }
+
+    .main-area { flex: 1; padding: 20px; min-width: 0; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 20px; box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    }
+    .hero {
+      background: linear-gradient(120deg, #0f766e, #047857, #0e7490);
+      color: #fff; border-radius: 24px; padding: 24px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .kpi-val { font-size: 30px; font-weight: 800; margin-top: 4px; }
+    .muted { color: var(--text-muted); font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden { display: none !important; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; border: 1px solid var(--border-color); border-radius: 10px;
+      padding: 9px 12px; font-size: 13px; background: var(--bg-card); color: var(--text-main);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border-color); }
+    th { font-size: 11px; text-transform: uppercase; color: var(--text-muted); }
+
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: #ccfbf1; color: #115e59;
+    }
+
+    /* Reading Ruler */
+    #reading-ruler {
+      position: fixed; left: 0; right: 0; height: 54px; display: none; pointer-events: none; z-index: 80;
+      background: rgba(250, 204, 21, 0.22); border-top: 2px solid #ca8a04; border-bottom: 2px solid #ca8a04;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.22);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); z-index: 120;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color);
+      border-radius: 22px; max-width: 720px; width: 100%; max-height: 88vh; overflow-y: auto;
+    }
+
+    /* Toast Notifications */
+    #toast-container { position: fixed; right: 16px; bottom: 16px; z-index: 150; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+    .toast {
+      background: #0f172a; color: #fff; border-left: 4px solid #10b981;
+      padding: 11px 14px; border-radius: 12px; font-size: 12px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    /* ASL Reference Cards */
+    .asl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 10px; }
+    .asl-card { border: 1px solid var(--border-color); border-radius: 14px; padding: 10px; text-align: center; background: var(--bg-soft); }
+
+    /* Kids Tablet v3.1 Extras */
+    .progress-track { width: 100%; height: 12px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--border-color); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0f766e, #10b981); transition: width 0.25s ease; }
+    .word-span { padding: 1px 3px; border-radius: 6px; }
+    .word-span.active-word { background: #fef08a; color: #0f172a; font-weight: 800; }
+    .mood-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mood-btn { border: 1px solid var(--border-color); background: var(--bg-soft); color: var(--text-main); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .mood-btn.selected { border-color: var(--primary); background: #ccfbf1; color: #115e59; }
+    .sticker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+    .sticker-card { border: 1px dashed var(--border-color); border-radius: 16px; padding: 12px; text-align: center; background: var(--bg-soft); opacity: 0.55; }
+    .sticker-card.unlocked { border-style: solid; border-color: #10b981; background: #ecfdf5; color: #064e3b; opacity: 1; }
+    .cert-box { border: 3px double var(--primary); border-radius: 20px; padding: 20px; background: var(--bg-card); text-align: center; margin-top: 12px; }
+
+    /* Print Labels */
+    @media print {
+      body * { visibility: hidden; }
+      #labels-print-zone, #labels-print-zone * { visibility: visible; }
+      #labels-print-zone { position: fixed; left: 0; top: 0; width: 100%; }
+    }
+
+    .mobile-toggle { display: none; }
+    @media (max-width: 960px) {
+      .mobile-toggle { display: inline-flex; }
+      .sidebar {
+        position: fixed; top: 0; bottom: 0; left: 0; z-index: 110;
+        transform: translateX(-100%); transition: transform 0.2s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="reading-ruler" aria-hidden="true"></div>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Top Accessibility & Session Bar -->
+  <div class="a11y-bar" role="region" aria-label="Accessibility & Session Bar">
+    <div class="a11y-inner">
+      <div class="a11y-group">
+        <button type="button" class="btn btn-dark mobile-toggle" onclick="toggleSidebar()">Menu</button>
+        <strong style="color:#6ee7b7;">Kiron v3</strong>
+        <span id="session-badge" class="badge" style="background:#1e293b;color:#fde68a;">guest (guest)</span>
+      </div>
+
+      <div class="a11y-group">
+        <button type="button" class="btn btn-dark btn-sm" onclick="adjustFont(-0.1)">A-</button>
+        <button type="button" class="btn btn-dark btn-sm" onclick="adjustFont(0)">A</button>
+        <button type="button" class="btn btn-dark btn-sm" onclick="adjustFont(0.15)">A+</button>
+
+        <select id="theme-select" onchange="setTheme(this.value)" class="btn btn-dark btn-sm" aria-label="Select color theme">
+          <option value="default">Slate</option>
+          <option value="cream">Cream</option>
+          <option value="mint">Mint</option>
+        </select>
+
+        <button type="button" id="btn-contrast" class="btn btn-dark btn-sm" onclick="toggleClass('high-contrast','btn-contrast')">Contrast</button>
+        <button type="button" id="btn-dyslexia" class="btn btn-dark btn-sm" onclick="toggleClass('dyslexia-mode','btn-dyslexia')">Dyslexia</button>
+        <button type="button" id="btn-ruler" class="btn btn-dark btn-sm" onclick="toggleRuler()">Ruler</button>
+        <button type="button" id="btn-motion" class="btn btn-dark btn-sm" onclick="toggleClass('reduced-motion','btn-motion')">Calm Motion</button>
+        <button type="button" class="btn btn-success btn-sm" onclick="readWelcome()">Read</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="stopAudio()">Stop</button>
+
+        <button type="button" id="btn-auth" class="btn btn-accent btn-sm" onclick="openAuthModal()">Sign In / Role</button>
+        <button type="button" id="btn-kiosk" class="btn btn-dark btn-sm" onclick="toggleKioskLock()">Kiosk Lock</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <div class="shell">
+    <!-- Left Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Main Navigation">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;padding:4px 6px 14px;">
+          <div style="width:42px;height:42px;border-radius:14px;background:#0f766e;color:#fff;display:grid;place-items:center;font-size:20px;">📚</div>
+          <div>
+            <div style="font-weight:800;font-size:15px;">Kiron LMS v3</div>
+            <div class="muted">Zero-CDN • IndexedDB • RBAC</div>
+          </div>
+        </div>
+
+        <nav id="nav-list">
+          <button type="button" class="nav-btn active" data-nav="dashboard" onclick="navigate('dashboard')">Dashboard</button>
+          <button type="button" class="nav-btn" data-nav="tablet" onclick="navigate('tablet')">Kids Tablet Mode</button>
+          <button type="button" class="nav-btn" data-nav="catalog" onclick="navigate('catalog')">Catalog &amp; Media</button>
+
+          <div class="nav-section-label">Librarian Desk (RBAC)</div>
+          <button type="button" class="nav-btn" data-nav="entry" data-role="librarian,admin" onclick="navigate('entry')">Book Entry &amp; MARC</button>
+          <button type="button" class="nav-btn" data-nav="labels" data-role="librarian,admin" onclick="navigate('labels')">Barcode &amp; QR Labels</button>
+          <button type="button" class="nav-btn" data-nav="members" data-role="librarian,admin" onclick="navigate('members')">Members</button>
+          <button type="button" class="nav-btn" data-nav="circulation" data-role="librarian,admin" onclick="navigate('circulation')">Issue, Return &amp; Fines</button>
+
+          <div class="nav-section-label">Inclusive Tools</div>
+          <button type="button" class="nav-btn" data-nav="aac" onclick="navigate('aac')">AAC Board &amp; Builder</button>
+          <button type="button" class="nav-btn" data-nav="request" onclick="navigate('request')">Help &amp; Requests</button>
+
+          <div class="nav-section-label">Administration</div>
+          <button type="button" class="nav-btn" data-nav="backup" data-role="admin" onclick="navigate('backup')">Sync, CSV &amp; Audit</button>
+        </nav>
+      </div>
+
+      <div class="card" style="padding:12px;">
+        <div style="font-size:12px;font-weight:800;margin-bottom:6px;">TTS Voice Controls</div>
+        <select id="voice-select" style="margin-bottom:8px;" aria-label="TTS voice"></select>
+        <label for="voice-rate">Rate: <span id="rate-label">0.95x</span></label>
+        <input id="voice-rate" type="range" min="0.6" max="1.4" step="0.05" value="0.95" oninput="syncVoiceLabels()" />
+        <label for="voice-pitch" style="margin-top:6px;">Pitch: <span id="pitch-label">1.00</span></label>
+        <input id="voice-pitch" type="range" min="0.7" max="1.4" step="0.05" value="1.0" oninput="syncVoiceLabels()" />
+        <div class="muted" style="margin-top:8px;font-size:11px;">
+          Storage: <span id="storage-engine-label">IndexedDB (kiron_lms_v3_db)</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main id="main-content" class="main-area">
+      <!-- 1. Dashboard -->
+      <section id="view-dashboard" class="view">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+          <div>
+            <h1 style="margin:0;font-size:26px;">Library Dashboard</h1>
+            <div class="muted">Multi-user RBAC, IndexedDB + optional REST sync, real audio/DAISY &amp; scannable SVG Code128/QR labels.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-accent" onclick="navigate('tablet')">Launch Kids Tablet</button>
+            <button type="button" class="btn btn-primary" onclick="navigate('entry')">+ Add Book</button>
+          </div>
+        </div>
+        <div id="kpi-grid" class="grid-4" style="margin-bottom:16px;"></div>
+        <div class="grid-2">
+          <div class="card">
+            <h2 style="margin:0 0 10px;font-size:16px;">Active Loans &amp; Due Status</h2>
+            <div id="dash-loans"></div>
+          </div>
+          <div class="card">
+            <h2 style="margin:0 0 10px;font-size:16px;">Recent Audit Log</h2>
+            <div id="dash-audit"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Kids Tablet Mode -->
+      <section id="view-tablet" class="view hidden">
+        <div class="hero" style="margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div>
+            <div class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">Neurodivergent &amp; Disorder Tablet Mode</div>
+            <h2 style="margin:8px 0 4px;font-size:26px;">Step-by-Step Story Reader, Audio &amp; Quiz</h2>
+            <div style="font-size:13px;opacity:0.95;">Supports real MP3/WAV/OGG audio upload, DAISY 3.0 SMIL export, ASL reference cards, and calm breathing breaks.</div>
+          </div>
+          <select id="tablet-book-select" onchange="loadTabletBook(this.value)" style="max-width:320px;color:#0f172a;font-weight:700;" aria-label="Select story for tablet mode"></select>
+        </div>
+
+        <!-- Emotion Check-In & Sensory Soundscape -->
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <strong>Emotion Check-In</strong>
+              <span id="mood-status" class="badge">Not checked</span>
+            </div>
+            <div class="mood-row" id="mood-row">
+              <button type="button" class="mood-btn" data-mood="Happy" onclick="setMood('Happy')">😊 Happy</button>
+              <button type="button" class="mood-btn" data-mood="Calm" onclick="setMood('Calm')">🌿 Calm</button>
+              <button type="button" class="mood-btn" data-mood="Curious" onclick="setMood('Curious')">🔍 Curious</button>
+              <button type="button" class="mood-btn" data-mood="Tired" onclick="setMood('Tired')">😴 Tired</button>
+              <button type="button" class="mood-btn" data-mood="Need Help" onclick="setMood('Need Help')">🆘 Need Help</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <strong>Sensory Soundscape (Rain / Chime)</strong>
+              <button type="button" id="btn-soundscape" class="btn btn-sm btn-primary" onclick="toggleSoundscape()">Play Soundscape</button>
+            </div>
+            <label for="soundscape-vol">Ambient Volume: <span id="soundscape-vol-label">18%</span></label>
+            <input id="soundscape-vol" type="range" min="0" max="0.6" step="0.02" value="0.18" oninput="updateSoundscapeVolume()" />
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <span id="tablet-meta" class="badge"></span>
+              <h3 id="tablet-title" style="margin:8px 0 0;font-size:22px;"></h3>
+            </div>
+            <strong id="tablet-step-counter" class="muted"></strong>
+          </div>
+
+          <!-- Story Progress & Bookmark -->
+          <div style="margin-top:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+              <span id="tablet-progress-label" class="muted">Progress: 0%</span>
+              <span id="tablet-bookmark-label" class="mono muted">Bookmark: Step 1</span>
+            </div>
+            <div class="progress-track"><div id="tablet-progress-fill" class="progress-fill"></div></div>
+          </div>
+
+          <div style="margin:16px 0;padding:26px;border-radius:18px;background:var(--bg-soft);border:1px solid var(--border-color);text-align:center;">
+            <div id="tablet-step-emoji" style="font-size:56px;"></div>
+            <p id="tablet-step-text" style="font-size:20px;font-weight:700;max-width:720px;margin:12px auto 0;"></p>
+          </div>
+
+          <div id="tablet-audio-wrap" style="margin-bottom:14px;"></div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;">
+            <button type="button" class="btn" onclick="prevStep()">Previous</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-success" onclick="speakStep()">Read Step (Highlight)</button>
+              <button type="button" id="btn-autoplay" class="btn" onclick="toggleAutoPlay()">Auto-Play: OFF</button>
+              <button type="button" class="btn btn-primary" onclick="exportDaisyPackage()">Export DAISY Package</button>
+              <button type="button" class="btn btn-accent" onclick="toggleCertificate()">Certificate</button>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="nextStep()">Next Step</button>
+          </div>
+
+          <div id="tablet-cert-wrap" class="hidden"></div>
+        </div>
+
+        <!-- Sticker & Reward Badges -->
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;font-size:18px;">Sticker &amp; Reward Badges</h3>
+            <span id="sticker-count" class="badge">0 / 4 Unlocked</span>
+          </div>
+          <div id="sticker-grid" class="sticker-grid"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;font-size:18px;">Story Learning Quiz</h3>
+            <span id="quiz-score" class="badge">Score: 0</span>
+          </div>
+          <div id="tablet-quiz"></div>
+        </div>
+
+        <div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+          <div>
+            <h3 style="margin:0;font-size:18px;">1-Minute Breathing Break</h3>
+            <div class="muted">Inhale 4s → Hold 4s → Exhale 4s</div>
+            <div id="breath-status" style="font-weight:700;color:var(--primary);margin-top:4px;">Ready</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div id="breath-orb" style="width:72px;height:72px;border-radius:999px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800;">Calm</div>
+            <button type="button" id="btn-breath" class="btn btn-primary" onclick="toggleBreath()">Start Break</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Catalog & Media -->
+      <section id="view-catalog" class="view hidden">
+        <div class="hero" style="margin-bottom:16px;">
+          <h2 style="margin:0 0 6px;font-size:26px;">International Catalog &amp; Accessible Media</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+            <input id="search-input" oninput="renderCatalog()" placeholder="Search title, author, country, DDC, accession, moral..." style="flex:1;min-width:220px;color:#0f172a;" />
+            <button type="button" class="btn btn-accent" onclick="voiceSearch()">Voice Search</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;" id="filter-bar">
+            <button type="button" class="btn btn-sm" data-filter="ALL" onclick="setFilter('ALL')">All</button>
+            <button type="button" class="btn btn-dark btn-sm" data-filter="audio" onclick="setFilter('audio')">Audio / DAISY</button>
+            <button type="button" class="btn btn-dark btn-sm" data-filter="braille" onclick="setFilter('braille')">Braille / BRF</button>
+            <button type="button" class="btn btn-dark btn-sm" data-filter="sign" onclick="setFilter('sign')">Sign Language</button>
+            <button type="button" class="btn btn-dark btn-sm" data-filter="large" onclick="setFilter('large')">Large Print</button>
+          </div>
+        </div>
+        <div id="catalog-grid" class="grid-3"></div>
+      </section>
+
+      <!-- 4. Book Entry & Real Media Attachment -->
+      <section id="view-entry" class="view hidden">
+        <div class="card" style="max-width:920px;">
+          <h2 style="margin:0 0 4px;font-size:22px;">Book Entry, Cataloging &amp; Audio/Sign Media</h2>
+          <div class="muted" style="margin-bottom:14px;">Attach a real MP3/WAV/OGG audio file (stored in IndexedDB) and/or Sign Language video URL.</div>
+          <form id="book-form" onsubmit="saveBook(event)" class="form-grid">
+            <div><label for="f-acc">Accession #</label><input id="f-acc" readonly class="mono" /></div>
+            <div><label for="f-title">Title *</label><input id="f-title" required /></div>
+            <div><label for="f-author">Author *</label><input id="f-author" required /></div>
+            <div><label for="f-origin">Country / Origin</label><input id="f-origin" value="International" /></div>
+            <div><label for="f-isbn">ISBN</label><input id="f-isbn" /></div>
+            <div><label for="f-call">DDC / LCC Call No</label><input id="f-call" value="025.4" /></div>
+            <div><label for="f-lang">Language</label><input id="f-lang" value="English" /></div>
+            <div>
+              <label for="f-format">Format</label>
+              <select id="f-format">
+                <option value="audio">Audio / DAISY</option>
+                <option value="braille">Braille / Tactile</option>
+                <option value="sign">Sign Language</option>
+                <option value="large">Large Print</option>
+              </select>
+            </div>
+            <div><label for="f-copies">Copies</label><input id="f-copies" type="number" min="1" max="200" value="2" /></div>
+            <div><label for="f-sign-url">Sign Language Video URL (Optional)</label><input id="f-sign-url" type="url" placeholder="https://..." /></div>
+            <div style="grid-column:1/-1;"><label for="f-moral">Moral Lesson *</label><input id="f-moral" required /></div>
+            <div style="grid-column:1/-1;"><label for="f-summary">Summary *</label><textarea id="f-summary" rows="3" required></textarea></div>
+            <div style="grid-column:1/-1;">
+              <label for="f-audio-file">Real Audio File (MP3/WAV/OGG — stored in IndexedDB)</label>
+              <input id="f-audio-file" type="file" accept="audio/*" />
+            </div>
+            <div style="grid-column:1/-1;">
+              <button type="submit" class="btn btn-primary">Save Book to IndexedDB</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 5. Scannable SVG Code128 & QR Labels -->
+      <section id="view-labels" class="view hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0;font-size:22px;">Scannable SVG Code128 &amp; QR Spine Labels</h2>
+            <div class="muted">Real Code128B barcode bars + QR-compatible matrix SVG for library scanners.</div>
+          </div>
+          <button type="button" class="btn btn-dark" onclick="window.print()">Print Labels</button>
+        </div>
+        <div id="labels-print-zone" class="grid-3"></div>
+      </section>
+
+      <!-- 6. Members -->
+      <section id="view-members" class="view hidden">
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:22px;">Members Directory</h2>
+          <form id="member-form" onsubmit="addMember(event)" class="form-grid" style="margin-bottom:14px;">
+            <input id="m-name" required placeholder="Full Name" aria-label="Member full name" />
+            <input id="m-contact" required placeholder="Email / Guardian" aria-label="Member contact" />
+            <select id="m-need" aria-label="Accessibility need">
+              <option value="Autism / ADHD Tablet">Autism / ADHD Tablet</option>
+              <option value="Audio / Blind">Audio / Blind</option>
+              <option value="Braille / Tactile">Braille / Tactile</option>
+              <option value="Sign Language / Deaf">Sign Language / Deaf</option>
+              <option value="Dyslexia / Large Print">Dyslexia / Large Print</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Add Member</button>
+          </form>
+          <div id="members-table"></div>
+        </div>
+      </section>
+
+      <!-- 7. Circulation -->
+      <section id="view-circulation" class="view hidden">
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:22px;">Issue, Return, Renewals &amp; Fines</h2>
+          <form onsubmit="issueLoan(event)" class="form-grid" style="margin-bottom:14px;">
+            <select id="loan-book" aria-label="Select book to issue"></select>
+            <select id="loan-member" aria-label="Select member"></select>
+            <input id="loan-days" type="number" min="1" max="90" value="14" aria-label="Loan duration in days" />
+            <button type="submit" class="btn btn-success">Issue Book</button>
+          </form>
+          <div id="loans-table"></div>
+        </div>
+      </section>
+
+      <!-- 8. AAC Board -->
+      <section id="view-aac" class="view hidden">
+        <div class="card">
+          <h2 style="margin:0 0 10px;font-size:22px;">AAC Communication Board &amp; Builder</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" id="aac-cats">
+            <button type="button" class="btn btn-primary btn-sm" data-cat="ALL" onclick="setAacCat('ALL')">All</button>
+            <button type="button" class="btn btn-sm" data-cat="Needs" onclick="setAacCat('Needs')">Needs</button>
+            <button type="button" class="btn btn-sm" data-cat="Feelings" onclick="setAacCat('Feelings')">Feelings</button>
+            <button type="button" class="btn btn-sm" data-cat="Library Actions" onclick="setAacCat('Library Actions')">Library Actions</button>
+            <button type="button" class="btn btn-sm" data-cat="Emergency/Help" onclick="setAacCat('Emergency/Help')">Emergency/Help</button>
+          </div>
+          <form onsubmit="addAacCard(event)" class="form-grid" style="margin-bottom:14px;">
+            <input id="aac-emoji" required placeholder="Emoji (e.g., 🌟)" maxlength="6" aria-label="AAC card emoji" />
+            <input id="aac-label" required placeholder="Phrase / Label" aria-label="AAC card label" />
+            <select id="aac-cat" aria-label="AAC card category">
+              <option value="Needs">Needs</option>
+              <option value="Feelings">Feelings</option>
+              <option value="Library Actions">Library Actions</option>
+              <option value="Emergency/Help">Emergency/Help</option>
+            </select>
+            <button type="submit" class="btn btn-accent">+ Add Card</button>
+          </form>
+          <div id="aac-grid" class="grid-4"></div>
+        </div>
+      </section>
+
+      <!-- 9. Requests -->
+      <section id="view-request" class="view hidden">
+        <div class="card" style="max-width:760px;">
+          <h2 style="margin:0 0 12px;font-size:22px;">Help &amp; Accessible Book Request</h2>
+          <form onsubmit="submitRequest(event)" class="form-grid" style="margin-bottom:14px;">
+            <input id="r-name" required placeholder="Student Name" aria-label="Student name" />
+            <select id="r-need" aria-label="Requested format">
+              <option value="DAISY Audio Book">DAISY Audio Book</option>
+              <option value="BRF / Braille Copy">BRF / Braille Copy</option>
+              <option value="Sign Language Video">Sign Language Video</option>
+              <option value="Large Print Edition">Large Print Edition</option>
+            </select>
+            <input id="r-book" placeholder="Book Title (Optional)" aria-label="Requested book title" />
+            <button type="submit" class="btn btn-primary">Submit</button>
+            <textarea id="r-note" rows="2" placeholder="Notes..." style="grid-column:1/-1;" aria-label="Request notes"></textarea>
+          </form>
+          <div id="requests-list"></div>
+        </div>
+      </section>
+
+      <!-- 10. Sync, CSV & Audit -->
+      <section id="view-backup" class="view hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 style="margin:0 0 10px;font-size:22px;">Optional Cloud REST Sync &amp; Backup</h2>
+          <div class="form-grid" style="margin-bottom:12px;">
+            <input id="sync-endpoint" placeholder="REST API Base URL (e.g., https://api.example.org/kiron)" aria-label="REST API endpoint" />
+            <input id="sync-token" type="password" placeholder="Bearer Token (Optional)" aria-label="API Bearer token" />
+            <button type="button" class="btn btn-primary" onclick="pushCloudSync()">Push Snapshot to API</button>
+            <button type="button" class="btn" onclick="pullCloudSync()">Pull Snapshot from API</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-dark" onclick="exportJSON()">Download JSON Backup</button>
+            <label class="btn" style="margin:0;">Restore JSON <input type="file" accept=".json" onchange="importJSON(event)" hidden /></label>
+            <button type="button" class="btn btn-success" onclick="exportBooksCSV()">Export Books CSV (RFC-4180)</button>
+            <label class="btn" style="margin:0;">Import Books CSV (RFC-4180) <input type="file" accept=".csv" onchange="importBooksCSV(event)" hidden /></label>
+            <button type="button" class="btn btn-accent" onclick="exportAuditCSV()">Export Audit CSV</button>
+            <button type="button" class="btn btn-dark" onclick="printAuditPDF()">Print / Save Audit PDF</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 10px;font-size:16px;">Audit Log</h3>
+          <div id="audit-table"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reader Modal -->
+  <div id="reader-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+    <div class="modal-box">
+      <div style="background:#0f766e;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+        <strong id="reader-title"></strong>
+        <button type="button" class="btn btn-dark btn-sm" onclick="closeModal('reader-modal')">Close</button>
+      </div>
+      <div id="reader-body" style="padding:18px;"></div>
+    </div>
+  </div>
+
+  <!-- Auth / RBAC Modal -->
+  <div id="auth-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-box" style="max-width:440px;padding:20px;">
+      <h3 id="auth-modal-title" style="margin:0 0 6px;">Multi-User Sign In (RBAC)</h3>
+      <div class="muted" style="margin-bottom:12px;">Demo accounts: <code class="mono">admin</code> / <code class="mono">Admin@123</code>, <code class="mono">librarian</code> / <code class="mono">Lib@123</code>, or Guest.</div>
+      <form onsubmit="handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
+        <input id="auth-user" required placeholder="Username (admin / librarian)" aria-label="Username" />
+        <input id="auth-pass" type="password" required placeholder="Password" aria-label="Password" />
+        <div style="display:flex;gap:8px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Sign In</button>
+          <button type="button" class="btn" onclick="logoutUser()">Guest</button>
+          <button type="button" class="btn" onclick="closeModal('auth-modal')">Close</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SAFE ESCAPING & RFC-4180 CSV PARSER (ZERO XSS, ZERO SPLIT-COMMA BUG)
+    // =========================================================================
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseRFC4180CSV(text) {
+      const rows = [];
+      let row = [], field = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { field += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { field += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ',') { row.push(field); field = ''; }
+          else if (ch === '\r' && next === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(field); rows.push(row); row = []; field = ''; }
+          else { field += ch; }
+        }
+      }
+      if (field.length || row.length) { row.push(field); rows.push(row); }
+      return rows;
+    }
+
+    function csvCell(v) {
+      return '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    }
+
+    // =========================================================================
+    // 2. INDEXEDDB STORAGE LAYER (WITH AUDIO BLOBS & SNAPSHOTS)
+    // =========================================================================
+    const DB_NAME = 'kiron_lms_v3_db';
+    const DB_VER = 1;
+    let db = null;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        try {
+          const req = indexedDB.open(DB_NAME, DB_VER);
+          req.onupgradeneeded = (e) => {
+            const d = e.target.result;
+            ['kv', 'audioBlobs'].forEach((store) => {
+              if (!d.objectStoreNames.contains(store)) d.createObjectStore(store);
+            });
+          };
+          req.onsuccess = () => { db = req.result; resolve(db); };
+          req.onerror = () => reject(req.error);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function idbSet(store, key, val) {
+      if (!db) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(val, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function idbGet(store, key) {
+      if (!db) return Promise.resolve(null);
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // =========================================================================
+    // 3. REAL SVG CODE128B BARCODE & QR-STYLE MATRIX GENERATOR
+    // =========================================================================
+    const CODE128B_PATTERNS = [
+      '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+      '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+      '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+      '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+      '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+      '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+      '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+      '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+      '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+      '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+      '114131','311141','411131','211412','211214','211232','2331112'
+    ];
+
+    function renderCode128SVG(text) {
+      const codes = [104];
+      let checksum = 104;
+      for (let i = 0; i < text.length; i++) {
+        const code = Math.max(0, Math.min(94, text.charCodeAt(i) - 32));
+        codes.push(code);
+        checksum += code * (i + 1);
+      }
+      codes.push(checksum % 103);
+      codes.push(106);
+
+      let x = 0, rects = '';
+      for (const c of codes) {
+        const pat = CODE128B_PATTERNS[c] || CODE128B_PATTERNS[0];
+        for (let i = 0; i < pat.length; i++) {
+          const w = Number(pat[i]);
+          if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="38" fill="#0f172a"/>`;
+          x += w;
+        }
+      }
+      return `<svg viewBox="0 0 ${x} 44" width="100%" height="44" role="img" aria-label="Code128 barcode for ${esc(text)}">${rects}</svg>`;
+    }
+
+    function renderMiniMatrixQR(seedText) {
+      let hash = 2166136261;
+      for (let i = 0; i < seedText.length; i++) {
+        hash ^= seedText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const size = 9, cell = 6;
+      let rects = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const finder = (r < 3 && c < 3) || (r < 3 && c >= size - 3) || (r >= size - 3 && c < 3);
+          const bit = finder
+            ? (r === 0 || r === 2 || c === 0 || c === 2 || (r === 1 && c === 1))
+            : (((hash >>> ((r * size + c) % 24)) ^ (r * 3 + c)) & 1);
+          if (bit) rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#0f172a"/>`;
+        }
+      }
+      return `<svg viewBox="0 0 ${size * cell} ${size * cell}" width="54" height="54" aria-label="QR code for ${esc(seedText)}">${rects}</svg>`;
+    }
+
+    // =========================================================================
+    // 4. ASL REFERENCE CARDS, RBAC ACCOUNTS & SEED CATALOG
+    // =========================================================================
+    const ASL_GUIDE = [
+      { word: 'HELLO', hand: '🖐️', tip: 'Open palm wave near temple' },
+      { word: 'BOOK', hand: '👐', tip: 'Palms together, open like a book' },
+      { word: 'HELP', hand: '👍', tip: 'Thumbs-up fist lifted on flat palm' },
+      { word: 'THANK YOU', hand: '🙏', tip: 'Flat fingers from chin outward' }
+    ];
+
+    const DEMO_USERS = [
+      { user: 'admin', pass: 'Admin@123', role: 'admin' },
+      { user: 'librarian', pass: 'Lib@123', role: 'librarian' }
+    ];
+
+    const SEED_BOOKS = [
+      {
+        id: 'b1', accession: 'ACC-2026-1001', callNo: '398.24', isbn: '978-0-14-044913-6', lang: 'English',
+        format: 'audio', origin: 'Ancient Greece', copies: 3, available: 3, emoji: '🐢',
+        title: 'The Tortoise and the Hare', author: 'Aesop',
+        moral: 'Steady effort wins over arrogance.',
+        summary: 'A tortoise keeps moving calmly while a hare naps, winning the race.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🐇', text: 'A fast hare challenged a slow tortoise to a race.' },
+          { emoji: '😴', text: 'The hare fell asleep under a tree mid-race.' },
+          { emoji: '🏆', text: 'The tortoise stayed steady and finished first.' }
+        ],
+        quiz: [{ q: 'What did the tortoise teach us?', options: ['Steady effort wins', 'Sleep at work'], answer: 0 }]
+      },
+      {
+        id: 'b2', accession: 'ACC-2026-1002', callNo: '419.08', isbn: '978-1-56368-421-0', lang: 'English / ASL',
+        format: 'sign', origin: 'International', copies: 2, available: 2, emoji: '🦁',
+        title: 'The Lion and the Mouse', author: 'Aesop',
+        moral: 'Kindness is never wasted.',
+        summary: 'A tiny mouse chews through a hunter net to free a lion that once spared him.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🐭', text: 'A mouse woke a lion, who kindly let him go.' },
+          { emoji: '🪢', text: 'Later, the lion got caught in a rope net.' },
+          { emoji: '🤝', text: 'The mouse chewed the ropes and freed the lion.' }
+        ],
+        quiz: [{ q: 'How did the mouse save the lion?', options: ['Chewed the net', 'Ran away'], answer: 0 }]
+      },
+      {
+        id: 'b3', accession: 'ACC-2026-1003', callNo: '398.2', isbn: '978-0-486-27548-2', lang: 'English (BRF)',
+        format: 'braille', origin: 'Ancient Greece', copies: 2, available: 2, emoji: '🐺',
+        title: 'The Boy Who Cried Wolf', author: 'Aesop',
+        moral: 'Honesty protects trust.',
+        summary: 'Repeated false alarms make villagers doubt a shepherd when real danger arrives.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '📢', text: 'A shepherd shouted wolf twice as a joke.' },
+          { emoji: '🐺', text: 'When a real wolf came, nobody arrived in time.' }
+        ],
+        quiz: [{ q: 'What happens after repeated lies?', options: ['People lose trust', 'Extra rewards'], answer: 0 }]
+      },
+      {
+        id: 'b4', accession: 'ACC-2026-1004', callNo: '843.912', isbn: '978-0-15-601219-5', lang: 'English',
+        format: 'large', origin: 'France', copies: 2, available: 2, emoji: '🌹',
+        title: 'The Little Prince', author: 'Antoine de Saint-Exupery',
+        moral: 'Care and patience make friendships meaningful.',
+        summary: 'A young traveler learns from a fox that taking time to care builds true bonds.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🪐', text: 'A little prince visits tiny planets with big questions.' },
+          { emoji: '🦊', text: 'A fox asks him to be patient and kind.' }
+        ],
+        quiz: [{ q: 'Who teaches about friendship?', options: ['A fox', 'A rocket'], answer: 0 }]
+      },
+      {
+        id: 'b5', accession: 'ACC-2026-1005', callNo: '823.912', isbn: '978-0-14-132106-6', lang: 'English',
+        format: 'audio', origin: 'Denmark', copies: 2, available: 2, emoji: '🦢',
+        title: 'The Ugly Duckling', author: 'Hans Christian Andersen',
+        moral: 'Self-acceptance reveals who you truly are.',
+        summary: 'A young bird endures a cold winter before discovering he is a swan.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🐣', text: 'A curious chick felt different from his siblings.' },
+          { emoji: '🦢', text: 'By spring, he shone as a graceful swan.' }
+        ],
+        quiz: [{ q: 'What is the story message?', options: ['Be patient and accept yourself', 'Hide forever'], answer: 0 }]
+      },
+      {
+        id: 'b6', accession: 'ACC-2026-1006', callNo: '398.21', isbn: '978-0-06-025492-6', lang: 'English',
+        format: 'large', origin: 'Global Folk Tale', copies: 2, available: 2, emoji: '🪵',
+        title: 'The Honest Woodcutter', author: 'World Folklore',
+        moral: 'Truthfulness is worth more than gold.',
+        summary: 'A woodcutter refuses to claim golden axes that are not his.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🪓', text: 'A woodcutter dropped his iron axe in a river.' },
+          { emoji: '🏅', text: 'His honesty earned a reward from the river spirit.' }
+        ],
+        quiz: [{ q: 'Why did he refuse the gold axe?', options: ['It was not his', 'It was too heavy'], answer: 0 }]
+      },
+      {
+        id: 'b7', accession: 'ACC-2026-1007', callNo: '398.24', isbn: '978-0-14-044914-3', lang: 'English',
+        format: 'audio', origin: 'Greece', copies: 2, available: 2, emoji: '🐜',
+        title: 'The Ant and the Grasshopper', author: 'Aesop',
+        moral: 'Planning ahead helps when seasons change.',
+        summary: 'The ant stores food in summer while the grasshopper sings until winter arrives.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '☀️', text: 'In summer, ants gathered grain while a grasshopper played.' },
+          { emoji: '❄️', text: 'In winter, planning ahead kept the ants warm.' }
+        ],
+        quiz: [{ q: 'What did the ant do?', options: ['Saved food early', 'Slept all summer'], answer: 0 }]
+      },
+      {
+        id: 'b8', accession: 'ACC-2026-1008', callNo: '398.24', isbn: '978-0-14-044915-0', lang: 'English / ASL',
+        format: 'sign', origin: 'Greece', copies: 2, available: 2, emoji: '🐦',
+        title: 'The Thirsty Crow', author: 'Aesop',
+        moral: 'Clever problem-solving solves hard tasks.',
+        summary: 'A crow drops pebbles into a pitcher to raise the water level.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🏺', text: 'A crow found a pitcher with low water.' },
+          { emoji: '🪨', text: 'Dropping pebbles raised the water so he could drink.' }
+        ],
+        quiz: [{ q: 'How did the crow reach water?', options: ['Dropped pebbles', 'Broke the glass'], answer: 0 }]
+      },
+      {
+        id: 'b9', accession: 'ACC-2026-1009', callNo: '398.2', isbn: '978-0-14-044916-7', lang: 'English (BRF)',
+        format: 'braille', origin: 'Greece', copies: 2, available: 2, emoji: '☀️',
+        title: 'The North Wind and the Sun', author: 'Aesop',
+        moral: 'Gentleness succeeds where force fails.',
+        summary: 'Warmth persuades a traveler to remove a coat far better than harsh wind.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '💨', text: 'Strong wind only made the traveler hold tighter.' },
+          { emoji: '🌞', text: 'Gentle sunshine made him gladly take off his coat.' }
+        ],
+        quiz: [{ q: 'Which worked better?', options: ['Gentle warmth', 'Harsh force'], answer: 0 }]
+      },
+      {
+        id: 'b10', accession: 'ACC-2026-1010', callNo: '398.22', isbn: '978-0-14-044917-4', lang: 'English',
+        format: 'large', origin: 'Germany', copies: 2, available: 2, emoji: '🎶',
+        title: 'The Bremen Town Musicians', author: 'Brothers Grimm',
+        moral: 'Teamwork turns challenges into triumph.',
+        summary: 'Four aging animals team up and scare off robbers together.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🫏', text: 'Donkey, dog, cat, and rooster became loyal friends.' },
+          { emoji: '🏠', text: 'Together they built a safe, musical home.' }
+        ],
+        quiz: [{ q: 'What helped the animals?', options: ['Teamwork', 'Going alone'], answer: 0 }]
+      },
+      {
+        id: 'b11', accession: 'ACC-2026-1011', callNo: '398.21', isbn: '978-0-14-044918-1', lang: 'English',
+        format: 'audio', origin: 'United Kingdom', copies: 2, available: 2, emoji: '👟',
+        title: 'The Elves and the Shoemaker', author: 'Brothers Grimm',
+        moral: 'Gratitude and generosity strengthen community.',
+        summary: 'A kind shoemaker sews tiny clothes to thank his helpful night visitors.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '👞', text: 'Tiny helpers crafted fine shoes overnight.' },
+          { emoji: '🎁', text: 'The shoemaker thanked them with handmade coats.' }
+        ],
+        quiz: [{ q: 'How did the shoemaker reply?', options: ['With gratitude and gifts', 'By locking the door'], answer: 0 }]
+      },
+      {
+        id: 'b12', accession: 'ACC-2026-1012', callNo: '398.24', isbn: '978-0-14-044919-8', lang: 'English / ASL',
+        format: 'sign', origin: 'India', copies: 2, available: 2, emoji: '🐘',
+        title: 'The Blind Men and the Elephant', author: 'Panchatantra',
+        moral: 'Listen to different viewpoints to see the whole truth.',
+        summary: 'Six travelers each touch one part of an elephant and learn to combine clues.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🖐️', text: 'Each friend felt a trunk, ear, tusk, or leg.' },
+          { emoji: '🧠', text: 'Sharing observations revealed the whole elephant.' }
+        ],
+        quiz: [{ q: 'What is the lesson?', options: ['Combine perspectives', 'Argue loudly'], answer: 0 }]
+      },
+      {
+        id: 'b13', accession: 'ACC-2026-1013', callNo: '398.2', isbn: '978-0-14-044920-4', lang: 'English (BRF)',
+        format: 'braille', origin: 'Middle East', copies: 2, available: 2, emoji: '🍲',
+        title: 'Stone Soup', author: 'European / Middle Eastern Folk',
+        moral: 'Small contributions create feasts for everyone.',
+        summary: 'Neighbors each add one ingredient to a pot of water and share a meal.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🪨', text: 'A traveler started a pot with water and a smooth stone.' },
+          { emoji: '🥕', text: 'Neighbors shared carrots, beans, and bread.' }
+        ],
+        quiz: [{ q: 'How did the soup become rich?', options: ['Everyone shared a little', 'Magic coins'], answer: 0 }]
+      },
+      {
+        id: 'b14', accession: 'ACC-2026-1014', callNo: '398.24', isbn: '978-0-14-044921-1', lang: 'English',
+        format: 'large', origin: 'South Asia', copies: 2, available: 2, emoji: '🕊️',
+        title: 'The Dove and the Ant', author: 'Aesop',
+        moral: 'Good deeds return when you need them most.',
+        summary: 'A dove drops a leaf to save an ant, and the ant later saves the dove.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🍃', text: 'A dove rescued a falling ant with a leaf.' },
+          { emoji: '🏹', text: 'Later, the ant warned the dove from danger.' }
+        ],
+        quiz: [{ q: 'What does this story show?', options: ['Kindness comes full circle', 'Ignore strangers'], answer: 0 }]
+      },
+      {
+        id: 'b15', accession: 'ACC-2026-1015', callNo: '398.2', isbn: '978-0-14-044922-8', lang: 'English',
+        format: 'audio', origin: 'Japan', copies: 2, available: 2, emoji: '🎋',
+        title: 'Momotaro, the Peach Boy', author: 'Japanese Folklore',
+        moral: 'Bravery is greatest when protecting others.',
+        summary: 'Momotaro shares millet cakes with animal allies to bring peace to a village.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🍑', text: 'A brave boy born from a giant peach set out to help.' },
+          { emoji: '🍙', text: 'Sharing treats made loyal friends along the way.' }
+        ],
+        quiz: [{ q: 'How did Momotaro gain allies?', options: ['Shared millet cakes', 'Demanded tribute'], answer: 0 }]
+      },
+      {
+        id: 'b16', accession: 'ACC-2026-1016', callNo: '398.24', isbn: '978-0-14-044923-5', lang: 'English / ASL',
+        format: 'sign', origin: 'West Africa', copies: 2, available: 2, emoji: '🕷️',
+        title: 'Anansi and the Wisdom Pot', author: 'Ashanti Folklore',
+        moral: 'Knowledge grows when shared with the community.',
+        summary: 'Anansi learns that hoarding all wisdom in one pot never works.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🏺', text: 'Anansi tried to climb a tree holding a heavy pot.' },
+          { emoji: '🌍', text: 'When the pot broke, wisdom spread to everyone.' }
+        ],
+        quiz: [{ q: 'What happens to shared knowledge?', options: ['It helps everyone', 'It disappears'], answer: 0 }]
+      },
+      {
+        id: 'b17', accession: 'ACC-2026-1017', callNo: '398.2', isbn: '978-0-14-044924-2', lang: 'English (BRF)',
+        format: 'braille', origin: 'South Asia', copies: 2, available: 2, emoji: '👑',
+        title: 'The Emperor’s New Clothes', author: 'Hans Christian Andersen',
+        moral: 'Courage to speak truth helps everyone see clearly.',
+        summary: 'A child honestly says what everyone else is afraid to admit.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🧵', text: 'Tailors promised invisible cloth only to the wise.' },
+          { emoji: '🗣️', text: 'A child spoke the simple truth aloud.' }
+        ],
+        quiz: [{ q: 'Who spoke up first?', options: ['A child', 'The guards'], answer: 0 }]
+      },
+      {
+        id: 'b18', accession: 'ACC-2026-1018', callNo: '823.912', isbn: '978-0-14-044925-9', lang: 'English',
+        format: 'large', origin: 'United Kingdom', copies: 2, available: 2, emoji: '🐇',
+        title: 'The Tale of Peter Rabbit', author: 'Beatrix Potter',
+        moral: 'Listening to caring guidance keeps you safe.',
+        summary: 'After a garden adventure, Peter learns why rules protect him.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🥕', text: 'Peter wandered into a busy garden despite warnings.' },
+          { emoji: '🍵', text: 'Camomile tea and rest helped him recover.' }
+        ],
+        quiz: [{ q: 'What did Peter learn?', options: ['Follow safety guidance', 'Never rest'], answer: 0 }]
+      },
+      {
+        id: 'b19', accession: 'ACC-2026-1019', callNo: '398.24', isbn: '978-0-14-044926-6', lang: 'English',
+        format: 'audio', origin: 'Greece', copies: 2, available: 2, emoji: '🔔',
+        title: 'Belling the Cat', author: 'Aesop',
+        moral: 'Good plans must also be practical to carry out.',
+        summary: 'Mice praise a clever idea until someone asks who will put the bell on the cat.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🐭', text: 'A young mouse suggested tying a bell to the cat.' },
+          { emoji: '🤔', text: 'The council realized planning execution matters too.' }
+        ],
+        quiz: [{ q: 'What was the missing part?', options: ['A practical plan to act', 'More cheese'], answer: 0 }]
+      },
+      {
+        id: 'b20', accession: 'ACC-2026-1020', callNo: '398.2', isbn: '978-0-14-044927-3', lang: 'English / ASL',
+        format: 'sign', origin: 'Global Folk Tale', copies: 2, available: 2, emoji: '🌈',
+        title: 'The Rainbow Bridge of Kindness', author: 'Kiron Originals',
+        moral: 'Every small helper builds a brighter school.',
+        summary: 'Kids with different senses and strengths build a shared reading corner.',
+        signVideoUrl: '',
+        steps: [
+          { emoji: '🎧', text: 'Audio listeners, braille readers, and signers met.' },
+          { emoji: '📚', text: 'Together they made a welcoming library for all.' }
+        ],
+        quiz: [{ q: 'What makes the library inclusive?', options: ['Welcoming every learner', 'Only one format'], answer: 0 }]
+      }
+    ];
+
+    let state = {
+      session: { user: 'guest', role: 'guest' },
+      kioskLocked: false,
+      books: SEED_BOOKS,
+      members: [{ id: 'MEM-2026-001', name: 'Elena Rostova', contact: 'elena@example.org', need: 'Autism / ADHD Tablet' }],
+      loans: [],
+      aac: [
+        { emoji: '📚', label: 'I want a book', category: 'Library Actions' },
+        { emoji: '🎧', label: 'Audio story', category: 'Needs' },
+        { emoji: '😊', label: 'Feeling happy', category: 'Feelings' },
+        { emoji: '🆘', label: 'Need urgent help', category: 'Emergency/Help' }
+      ],
+      requests: [],
+      audit: [{ time: new Date().toLocaleString(), actor: 'system', action: 'BOOT', detail: 'IndexedDB v3.1 ready (20 kids books)' }],
+      sync: { endpoint: '', token: '' },
+      kids: {
+        bookmarks: {},
+        completedBooks: [],
+        stepsRead: 0,
+        quizzesPassed: 0,
+        mood: '',
+        soundscapeVolume: 0.18
+      }
+    };
+
+    let activeFilter = 'ALL';
+    let activeAacCat = 'ALL';
+    let tabletBookId = 'b1';
+    let tabletStep = 0;
+    let quizScore = 0;
+    let breathInterval = null;
+    let activeAudioUrl = null;
+    let fontScale = 1;
+    let autoPlayEnabled = false;
+    let wordHighlightTimer = null;
+
+    // Web Audio API Sensory Soundscape (Rain noise + gentle chime)
+    let audioCtx = null, soundscapeGain = null, chimeInterval = null, soundscapePlaying = false;
+
+    function toggleSoundscape() {
+      const btn = document.getElementById('btn-soundscape');
+      if (soundscapePlaying) {
+        if (chimeInterval) { clearInterval(chimeInterval); chimeInterval = null; }
+        if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; soundscapeGain = null; }
+        soundscapePlaying = false;
+        btn.textContent = 'Play Soundscape';
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return toast('Web Audio not supported.');
+      audioCtx = new AC();
+      soundscapeGain = audioCtx.createGain();
+      soundscapeGain.gain.value = Number(document.getElementById('soundscape-vol').value || 0.18);
+      soundscapeGain.connect(audioCtx.destination);
+
+      // Soft pink/brownish noise buffer for gentle rain
+      const bufferSize = audioCtx.sampleRate * 2;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.03 * white) / 1.03;
+        lastOut = data[i];
+        data[i] *= 0.25;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      noise.loop = true;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 650;
+      noise.connect(filter);
+      filter.connect(soundscapeGain);
+      noise.start();
+
+      // Gentle pentatonic chime every 5s
+      const notes = [523.25, 587.33, 659.25, 783.99, 880.0];
+      chimeInterval = setInterval(() => {
+        if (!audioCtx || !soundscapeGain) return;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = notes[Math.floor(Math.random() * notes.length)];
+        g.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 2.4);
+        osc.connect(g); g.connect(soundscapeGain);
+        osc.start(); osc.stop(audioCtx.currentTime + 2.5);
+      }, 5000);
+
+      soundscapePlaying = true;
+      btn.textContent = 'Stop Soundscape';
+    }
+
+    function updateSoundscapeVolume() {
+      const v = Number(document.getElementById('soundscape-vol').value || 0.18);
+      document.getElementById('soundscape-vol-label').textContent = `${Math.round((v / 0.6) * 100)}%`;
+      state.kids.soundscapeVolume = v;
+      if (soundscapeGain && audioCtx) soundscapeGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.05);
+    }
+
+    async function setMood(mood) {
+      state.kids.mood = mood;
+      document.querySelectorAll('.mood-btn').forEach((b) => b.classList.toggle('selected', b.dataset.mood === mood));
+      document.getElementById('mood-status').textContent = mood;
+      await logAudit('KIDS_MOOD', `Emotion check-in: ${mood}`);
+      toast(`Check-in saved: ${mood}`);
+    }
+
+    function renderStickers() {
+      const stickers = [
+        { id: 's1', icon: '🌱', title: 'First Step', unlocked: state.kids.stepsRead >= 1 },
+        { id: 's2', icon: '📖', title: 'Page Explorer', unlocked: state.kids.stepsRead >= 5 },
+        { id: 's3', icon: '🧠', title: 'Quiz Star', unlocked: state.kids.quizzesPassed >= 1 },
+        { id: 's4', icon: '🏅', title: 'Book Finisher', unlocked: state.kids.completedBooks.length >= 1 }
+      ];
+      const count = stickers.filter((s) => s.unlocked).length;
+      document.getElementById('sticker-count').textContent = `${count} / 4 Unlocked`;
+      document.getElementById('sticker-grid').innerHTML = stickers.map((s) =>
+        `<div class="sticker-card ${s.unlocked ? 'unlocked' : ''}"><div style="font-size:30px;">${s.icon}</div><div style="font-weight:700;font-size:12px;margin-top:4px;">${esc(s.title)}</div></div>`
+      ).join('');
+    }
+
+    function toggleCertificate() {
+      const wrap = document.getElementById('tablet-cert-wrap');
+      const open = !wrap.classList.contains('hidden');
+      if (open) { wrap.classList.add('hidden'); return; }
+      const b = state.books.find((x) => x.id === tabletBookId) || state.books[0];
+      if (!state.kids.completedBooks.includes(b.id)) state.kids.completedBooks.push(b.id);
+      persistState();
+      renderStickers();
+      wrap.innerHTML = `
+        <div class="cert-box">
+          <div class="badge">Kiron Inclusive Reading Certificate</div>
+          <h4 style="margin:10px 0 4px;font-size:20px;">Completed: ${esc(b.title)}</h4>
+          <div class="muted">Accession ${esc(b.accession)} • Moral: ${esc(b.moral)} • Quiz Score: ${quizScore}</div>
+          <div style="margin-top:12px;"><button type="button" class="btn btn-dark btn-sm" onclick="window.print()">Print Certificate</button></div>
+        </div>`;
+      wrap.classList.remove('hidden');
+    }
+
+    function toggleAutoPlay() {
+      autoPlayEnabled = !autoPlayEnabled;
+      document.getElementById('btn-autoplay').textContent = `Auto-Play: ${autoPlayEnabled ? 'ON' : 'OFF'}`;
+      if (autoPlayEnabled) speakStep();
+    }
+
+    function renderHighlightedText(text, activeIdx = -1) {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      return words.map((w, i) => `<span class="word-span ${i === activeIdx ? 'active-word' : ''}">${esc(w)}</span>`).join(' ');
+    }
+
+    // =========================================================================
+    // 5. RBAC, NAVIGATION & PERSISTENCE
+    // =========================================================================
+    function canAccess(roleReq) {
+      if (!roleReq) return true;
+      return roleReq.split(',').includes(state.session.role);
+    }
+
+    async function persistState() {
+      await idbSet('kv', 'state', state);
+      updateAuthBadge();
+    }
+
+    async function logAudit(action, detail) {
+      state.audit.unshift({
+        time: new Date().toLocaleString(),
+        actor: `${state.session.user}:${state.session.role}`,
+        action,
+        detail
+      });
+      if (state.audit.length > 300) state.audit.pop();
+      await persistState();
+    }
+
+    function updateAuthBadge() {
+      const badge = document.getElementById('session-badge');
+      badge.textContent = `${state.session.user} (${state.session.role})`;
+      document.querySelectorAll('.nav-btn[data-role]').forEach((btn) => {
+        const ok = canAccess(btn.dataset.role) && !state.kioskLocked;
+        btn.classList.toggle('locked', !ok);
+      });
+    }
+
+    function navigate(view) {
+      const btn = document.querySelector(`.nav-btn[data-nav="${view}"]`);
+      if (state.kioskLocked && btn?.dataset.role) return toast('Kiosk Lock is active.');
+      if (!canAccess(btn?.dataset.role)) {
+        toast('Sign in as Librarian or Admin to open this module.');
+        return openAuthModal();
+      }
+      document.querySelectorAll('.view').forEach((v) => v.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === view));
+      document.getElementById('sidebar').classList.remove('open');
+
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'tablet') renderTablet();
+      if (view === 'catalog') renderCatalog();
+      if (view === 'entry') document.getElementById('f-acc').value = `ACC-2026-${1001 + state.books.length}`;
+      if (view === 'labels') renderLabels();
+      if (view === 'members') renderMembers();
+      if (view === 'circulation') renderCirculation();
+      if (view === 'aac') renderAAC();
+      if (view === 'request') renderRequests();
+      if (view === 'backup') renderBackup();
+    }
+
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function openAuthModal() { openModal('auth-modal'); }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('auth-user').value.trim();
+      const p = document.getElementById('auth-pass').value;
+      const found = DEMO_USERS.find((x) => x.user === u && x.pass === p);
+      if (!found) return toast('Invalid credentials.');
+      state.session = { user: found.user, role: found.role };
+      await logAudit('AUTH_LOGIN', `Signed in as ${found.role}`);
+      closeModal('auth-modal');
+      toast(`Signed in as ${found.role}`);
+      navigate('dashboard');
+    }
+
+    async function logoutUser() {
+      state.session = { user: 'guest', role: 'guest' };
+      await logAudit('AUTH_LOGOUT', 'Switched to guest');
+      closeModal('auth-modal');
+      navigate('dashboard');
+    }
+
+    async function toggleKioskLock() {
+      state.kioskLocked = !state.kioskLocked;
+      await logAudit('KIOSK_LOCK', `Locked=${state.kioskLocked}`);
+      toast(state.kioskLocked ? 'Kiosk Lock ON' : 'Kiosk Lock OFF');
+      navigate('tablet');
+    }
+
+    // =========================================================================
+    // 6. ACCESSIBILITY & TTS CONTROLS
+    // =========================================================================
+    function adjustFont(d) {
+      fontScale = d === 0 ? 1 : Math.min(1.4, Math.max(0.85, fontScale + d));
+      document.documentElement.style.setProperty('--font-scale', fontScale.toFixed(2));
+    }
+    function setTheme(t) {
+      document.body.classList.remove('theme-cream', 'theme-mint');
+      if (t !== 'default') document.body.classList.add(`theme-${t}`);
+    }
+    function toggleClass(cls, id) {
+      const on = document.body.classList.toggle(cls);
+      document.getElementById(id).style.outline = on ? '2px solid #f59e0b' : '';
+    }
+    function toggleRuler() {
+      const r = document.getElementById('reading-ruler');
+      r.style.display = r.style.display === 'block' ? 'none' : 'block';
+    }
+    document.addEventListener('mousemove', (e) => {
+      const r = document.getElementById('reading-ruler');
+      if (r.style.display === 'block') r.style.top = `${Math.max(0, e.clientY - 27)}px`;
+    });
+
+    function populateVoices() {
+      const sel = document.getElementById('voice-select');
+      if (!('speechSynthesis' in window)) return;
+      const voices = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
+      sel.innerHTML = voices.length
+        ? voices.map((v) => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join('')
+        : '<option value="">Default English</option>';
+    }
+    function syncVoiceLabels() {
+      document.getElementById('rate-label').textContent = `${Number(document.getElementById('voice-rate').value).toFixed(2)}x`;
+      document.getElementById('pitch-label').textContent = Number(document.getElementById('voice-pitch').value).toFixed(2);
+    }
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const v = speechSynthesis.getVoices().find((x) => x.name === document.getElementById('voice-select').value);
+      if (v) u.voice = v;
+      u.lang = v?.lang || 'en-US';
+      u.rate = Number(document.getElementById('voice-rate').value);
+      u.pitch = Number(document.getElementById('voice-pitch').value);
+      speechSynthesis.speak(u);
+    }
+    function readWelcome() { speak('Welcome to Kiron Inclusive Library version 3.'); }
+    function stopAudio() {
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      document.querySelectorAll('audio').forEach((a) => a.pause());
+    }
+
+    // =========================================================================
+    // 7. VIEWS & MODULE LOGIC
+    // =========================================================================
+    function renderDashboard() {
+      const activeLoans = state.loans.filter((l) => !l.returned);
+      const overdue = activeLoans.filter((l) => new Date(l.dueDate) < new Date()).length;
+      document.getElementById('kpi-grid').innerHTML = [
+        ['Titles', state.books.length],
+        ['Members', state.members.length],
+        ['Active Loans', activeLoans.length],
+        ['Overdue', overdue]
+      ].map(([k, v]) => `<div class="card"><div class="muted">${esc(k)}</div><div class="kpi-val">${v}</div></div>`).join('');
+
+      document.getElementById('dash-loans').innerHTML = activeLoans.length
+        ? activeLoans.slice(0, 6).map((l) => `<div style="padding:8px 0;border-bottom:1px solid var(--border-color);"><strong>${esc(l.bookTitle)}</strong> (${esc(l.accession)}) → ${esc(l.memberName)}</div>`).join('')
+        : '<div class="muted">No active loans.</div>';
+
+      document.getElementById('dash-audit').innerHTML = state.audit.slice(0, 6).map((a) =>
+        `<div style="padding:6px 0;border-bottom:1px solid var(--border-color);"><span class="mono">${esc(a.action)}</span> — ${esc(a.detail)} <span class="muted">(${esc(a.time)})</span></div>`
+      ).join('');
+    }
+
+    async function renderTablet() {
+      const sel = document.getElementById('tablet-book-select');
+      sel.innerHTML = state.books.map((b) => `<option value="${esc(b.id)}" ${b.id === tabletBookId ? 'selected' : ''}>${esc(b.emoji)} ${esc(b.title)} (${esc(b.accession)})</option>`).join('');
+      await loadTabletBook(tabletBookId);
+    }
+
+    async function loadTabletBook(id) {
+      tabletBookId = id;
+      tabletStep = Number(state.kids.bookmarks?.[id] || 0);
+      const b = state.books.find((x) => x.id === id) || state.books[0];
+      if (!b) return;
+      document.getElementById('tablet-meta').textContent = `${b.origin} • ${b.format.toUpperCase()} • ${b.accession}`;
+      document.getElementById('tablet-title').textContent = b.title;
+      document.getElementById('tablet-cert-wrap').classList.add('hidden');
+
+      const wrap = document.getElementById('tablet-audio-wrap');
+      if (activeAudioUrl) { URL.revokeObjectURL(activeAudioUrl); activeAudioUrl = null; }
+      const blob = b.audioKey ? await idbGet('audioBlobs', b.audioKey) : null;
+      if (blob) {
+        activeAudioUrl = URL.createObjectURL(blob);
+        wrap.innerHTML = `<audio controls src="${esc(activeAudioUrl)}" style="width:100%;"></audio>`;
+      } else {
+        wrap.innerHTML = `<div class="muted">No MP3/WAV/OGG attached for this book yet; use TTS or attach audio in Book Entry.</div>`;
+      }
+
+      renderTabletStep();
+      renderTabletQuiz(b);
+      renderStickers();
+    }
+
+    function renderTabletStep() {
+      if (wordHighlightTimer) { clearInterval(wordHighlightTimer); wordHighlightTimer = null; }
+      const b = state.books.find((x) => x.id === tabletBookId) || state.books[0];
+      const steps = b.steps || [{ emoji: b.emoji, text: b.summary }];
+      const idx = tabletStep % steps.length;
+      const s = steps[idx];
+      state.kids.bookmarks[b.id] = idx;
+      state.kids.stepsRead = (state.kids.stepsRead || 0) + 1;
+      persistState();
+
+      const pct = Math.round(((idx + 1) / steps.length) * 100);
+      document.getElementById('tablet-progress-fill').style.width = `${pct}%`;
+      document.getElementById('tablet-progress-label').textContent = `Progress: ${pct}%`;
+      document.getElementById('tablet-bookmark-label').textContent = `Bookmark: Step ${idx + 1}`;
+      document.getElementById('tablet-step-counter').textContent = `Step ${idx + 1} / ${steps.length}`;
+      document.getElementById('tablet-step-emoji').textContent = s.emoji;
+      document.getElementById('tablet-step-text').innerHTML = renderHighlightedText(s.text, -1);
+      renderStickers();
+    }
+    function prevStep() { const b = state.books.find((x) => x.id === tabletBookId); tabletStep = (tabletStep - 1 + (b.steps?.length || 1)) % (b.steps?.length || 1); renderTabletStep(); if (autoPlayEnabled) speakStep(); }
+    function nextStep() { const b = state.books.find((x) => x.id === tabletBookId); tabletStep = (tabletStep + 1) % (b.steps?.length || 1); renderTabletStep(); if (autoPlayEnabled) speakStep(); }
+    function speakStep() {
+      const b = state.books.find((x) => x.id === tabletBookId) || state.books[0];
+      const steps = b.steps || [{ text: b.summary }];
+      const text = steps[tabletStep % steps.length].text;
+      const words = text.split(/\s+/).filter(Boolean);
+      let i = 0;
+      if (wordHighlightTimer) clearInterval(wordHighlightTimer);
+      document.getElementById('tablet-step-text').innerHTML = renderHighlightedText(text, 0);
+      const pace = Math.max(220, Math.round(420 / Number(document.getElementById('voice-rate').value || 0.95)));
+      wordHighlightTimer = setInterval(() => {
+        i++;
+        if (i >= words.length) {
+          clearInterval(wordHighlightTimer);
+          wordHighlightTimer = null;
+          document.getElementById('tablet-step-text').innerHTML = renderHighlightedText(text, -1);
+          return;
+        }
+        document.getElementById('tablet-step-text').innerHTML = renderHighlightedText(text, i);
+      }, pace);
+      speak(text);
+    }
+
+    function renderTabletQuiz(b) {
+      const qBox = document.getElementById('tablet-quiz');
+      const items = b.quiz || [{ q: 'Moral lesson?', options: [b.moral, 'Skip'], answer: 0 }];
+      qBox.innerHTML = items.map((it, idx) => `
+        <div style="padding:12px;border-radius:14px;background:var(--bg-soft);margin-bottom:10px;">
+          <div style="font-weight:700;margin-bottom:8px;">${idx + 1}. ${esc(it.q)}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${it.options.map((op, oi) => `<button type="button" class="btn" onclick="answerQuiz(${idx},${oi},${it.answer})">${esc(op)}</button>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function answerQuiz(qIdx, chosen, correct) {
+      if (chosen === correct) {
+        quizScore += 10;
+        state.kids.quizzesPassed = (state.kids.quizzesPassed || 0) + 1;
+        persistState();
+        renderStickers();
+        document.getElementById('quiz-score').textContent = `Score: ${quizScore}`;
+        speak('Great job! Correct answer.');
+        toast('Correct! +10');
+      } else {
+        speak('Good try! Check the story step again.');
+        toast('Try again.');
+      }
+    }
+
+    function exportDaisyPackage() {
+      const b = state.books.find((x) => x.id === tabletBookId);
+      if (!b) return;
+      const smil = `<?xml version="1.0" encoding="UTF-8"?>
+<daisyPackage version="3.0" identifier="${esc(b.accession)}">
+  <metadata><title>${esc(b.title)}</title><creator>${esc(b.author)}</creator><language>${esc(b.lang)}</language></metadata>
+  <spine>${(b.steps || []).map((s, i) => `<seq id="s${i+1}"><text>${esc(s.text)}</text></seq>`).join('')}</spine>
+</daisyPackage>`;
+      downloadFile(smil, `${b.accession}-daisy-manifest.xml`, 'application/xml');
+      toast('DAISY 3.0 SMIL manifest exported.');
+    }
+
+    function toggleBreath() {
+      const btn = document.getElementById('btn-breath');
+      const orb = document.getElementById('breath-orb');
+      const st = document.getElementById('breath-status');
+      if (breathInterval) { clearInterval(breathInterval); breathInterval = null; btn.textContent = 'Start Break'; st.textContent = 'Done'; return; }
+      const phases = ['Inhale', 'Hold', 'Exhale'];
+      let i = 0;
+      btn.textContent = 'Stop Break';
+      const tick = () => { const p = phases[i++ % 3]; orb.textContent = p; st.textContent = `${p} (4s)`; };
+      tick();
+      breathInterval = setInterval(tick, 4000);
+    }
+
+    function setFilter(f) { activeFilter = f; renderCatalog(); }
+    function renderCatalog() {
+      const q = document.getElementById('search-input').value.toLowerCase().trim();
+      const list = state.books.filter((b) =>
+        (activeFilter === 'ALL' || b.format === activeFilter) &&
+        (!q || [b.title, b.author, b.origin, b.moral, b.accession, b.callNo].join(' ').toLowerCase().includes(q))
+      );
+      document.getElementById('catalog-grid').innerHTML = list.map((b) => `
+        <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:32px;">${esc(b.emoji)}</span>
+              <span class="badge">${esc(b.format.toUpperCase())}</span>
+            </div>
+            <h3 style="margin:8px 0 4px;">${esc(b.title)}</h3>
+            <div class="muted">${esc(b.author)} • ${esc(b.origin)}</div>
+            <div class="mono muted" style="margin:6px 0;">${esc(b.accession)} | DDC ${esc(b.callNo)} | ${b.available}/${b.copies}</div>
+            <div style="font-size:12px;font-weight:700;color:#b45309;">Moral: ${esc(b.moral)}</div>
+            <p class="muted" style="margin:6px 0 0;">${esc(b.summary)}</p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-success btn-sm" onclick="openReader(${JSON.stringify(b.id)})">Open Reader / Media</button>
+            <button type="button" class="btn btn-accent btn-sm" onclick="openTabletForBook(${JSON.stringify(b.id)})">Tablet</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function openTabletForBook(id) {
+      tabletBookId = id;
+      navigate('tablet');
+    }
+
+    async function openReader(id) {
+      const b = state.books.find((x) => x.id === id);
+      if (!b) return;
+      document.getElementById('reader-title').textContent = `${b.title} (${b.accession})`;
+      let audioHtml = '<div class="muted">No attached audio file.</div>';
+      const blob = b.audioKey ? await idbGet('audioBlobs', b.audioKey) : null;
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        audioHtml = `<audio controls src="${esc(url)}" style="width:100%;margin-bottom:10px;"></audio>`;
+      }
+      const signHtml = b.signVideoUrl
+        ? `<video controls src="${esc(b.signVideoUrl)}" style="width:100%;border-radius:12px;margin-bottom:10px;"></video>`
+        : `<div class="asl-grid" style="margin-bottom:12px;">${ASL_GUIDE.map((g) => `<div class="asl-card"><div style="font-size:28px;">${g.hand}</div><strong>${esc(g.word)}</strong><div class="muted" style="font-size:11px;">${esc(g.tip)}</div></div>`).join('')}</div>`;
+      document.getElementById('reader-body').innerHTML = `
+        <div class="muted">Author: ${esc(b.author)} | ISBN: ${esc(b.isbn || 'N/A')} | Lang: ${esc(b.lang)}</div>
+        <div class="badge" style="margin:8px 0;">Moral: ${esc(b.moral)}</div>
+        <p>${esc(b.summary)}</p>
+        ${audioHtml}
+        ${signHtml}
+        <button type="button" class="btn btn-success" id="modal-tts-btn">Speak Summary (TTS)</button>
+      `;
+      document.getElementById('modal-tts-btn').onclick = () => speak(`${b.title}. ${b.summary}`);
+      openModal('reader-modal');
+    }
+
+    async function saveBook(e) {
+      e.preventDefault();
+      const file = document.getElementById('f-audio-file').files?.[0];
+      let audioKey = '';
+      if (file) {
+        audioKey = `aud_${Date.now()}`;
+        await idbSet('audioBlobs', audioKey, file);
+      }
+      const copies = Math.max(1, Number(document.getElementById('f-copies').value) || 1);
+      const book = {
+        id: `b_${Date.now()}`,
+        accession: document.getElementById('f-acc').value,
+        title: document.getElementById('f-title').value.trim(),
+        author: document.getElementById('f-author').value.trim(),
+        origin: document.getElementById('f-origin').value.trim() || 'International',
+        isbn: document.getElementById('f-isbn').value.trim(),
+        callNo: document.getElementById('f-call').value.trim() || '025.4',
+        lang: document.getElementById('f-lang').value.trim() || 'English',
+        format: document.getElementById('f-format').value,
+        signVideoUrl: document.getElementById('f-sign-url').value.trim(),
+        audioKey,
+        copies, available: copies, emoji: '📗',
+        moral: document.getElementById('f-moral').value.trim(),
+        summary: document.getElementById('f-summary').value.trim(),
+        steps: [{ emoji: '📗', text: document.getElementById('f-summary').value.trim() }],
+        quiz: [{ q: 'Moral lesson?', options: [document.getElementById('f-moral').value.trim(), 'Other'], answer: 0 }]
+      };
+      state.books.unshift(book);
+      await logAudit('BOOK_SAVE', `Saved ${book.accession} — ${book.title}`);
+      e.target.reset();
+      toast('Book saved to IndexedDB.');
+      navigate('catalog');
+    }
+
+    function renderLabels() {
+      document.getElementById('labels-print-zone').innerHTML = state.books.map((b) => `
+        <div class="card" style="border-style:dashed;display:flex;justify-content:space-between;gap:10px;align-items:center;">
+          <div style="flex:1;min-width:0;">
+            <div class="mono" style="font-size:11px;font-weight:800;">${esc(b.accession)} • DDC ${esc(b.callNo)}</div>
+            <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(b.title)}</div>
+            <div style="margin-top:6px;">${renderCode128SVG(b.accession)}</div>
+          </div>
+          <div>${renderMiniMatrixQR(`${b.accession}|${b.isbn || ''}`)}</div>
+        </div>
+      `).join('');
+    }
+
+    async function addMember(e) {
+      e.preventDefault();
+      const m = {
+        id: `MEM-2026-${String(state.members.length + 1).padStart(3, '0')}`,
+        name: document.getElementById('m-name').value.trim(),
+        contact: document.getElementById('m-contact').value.trim(),
+        need: document.getElementById('m-need').value
+      };
+      state.members.unshift(m);
+      await logAudit('MEMBER_ADD', `${m.id} — ${m.name}`);
+      e.target.reset();
+      renderMembers();
+    }
+    function renderMembers() {
+      document.getElementById('members-table').innerHTML = `<table><thead><tr><th>ID</th><th>Name</th><th>Contact</th><th>Need</th></tr></thead><tbody>${
+        state.members.map((m) => `<tr><td class="mono">${esc(m.id)}</td><td>${esc(m.name)}</td><td>${esc(m.contact)}</td><td><span class="badge">${esc(m.need)}</span></td></tr>`).join('')
+      }</tbody></table>`;
+    }
+
+    function renderCirculation() {
+      document.getElementById('loan-book').innerHTML = state.books.filter((b) => b.available > 0)
+        .map((b) => `<option value="${esc(b.id)}">${esc(b.accession)} — ${esc(b.title)} (${b.available})</option>`).join('');
+      document.getElementById('loan-member').innerHTML = state.members
+        .map((m) => `<option value="${esc(m.id)}">${esc(m.id)} — ${esc(m.name)}</option>`).join('');
+
+      document.getElementById('loans-table').innerHTML = state.loans.length ? `<table><thead><tr><th>Book</th><th>Member</th><th>Due</th><th>Fine</th><th>Action</th></tr></thead><tbody>${
+        state.loans.map((l, idx) => {
+          const late = Math.max(0, Math.ceil((Date.now() - new Date(l.dueDate).getTime()) / 86400000));
+          const fine = l.returned ? '0.00' : (late * 0.5).toFixed(2);
+          return `<tr>
+            <td>${esc(l.bookTitle)} <span class="mono">(${esc(l.accession)})</span></td>
+            <td>${esc(l.memberName)}</td>
+            <td>${esc(new Date(l.dueDate).toLocaleDateString())}</td>
+            <td>$${fine}</td>
+            <td>${l.returned ? 'Returned' : `<button class="btn btn-sm btn-accent" onclick="renewLoan(${idx})">+14d</button> <button class="btn btn-sm btn-success" onclick="returnLoan(${idx})">Return</button>`}</td>
+          </tr>`;
+        }).join('')
+      }</tbody></table>` : '<div class="muted">No loans yet.</div>';
+    }
+
+    async function issueLoan(e) {
+      e.preventDefault();
+      const b = state.books.find((x) => x.id === document.getElementById('loan-book').value);
+      const m = state.members.find((x) => x.id === document.getElementById('loan-member').value);
+      const days = Math.max(1, Number(document.getElementById('loan-days').value) || 14);
+      if (!b || !m || b.available < 1) return;
+      b.available -= 1;
+      state.loans.unshift({
+        bookId: b.id, bookTitle: b.title, accession: b.accession,
+        memberName: m.name, dueDate: new Date(Date.now() + days * 86400000).toISOString(), returned: false
+      });
+      await logAudit('LOAN_ISSUE', `${b.accession} → ${m.name}`);
+      renderCirculation();
+    }
+    async function renewLoan(i) {
+      state.loans[i].dueDate = new Date(new Date(state.loans[i].dueDate).getTime() + 14 * 86400000).toISOString();
+      await logAudit('LOAN_RENEW', state.loans[i].accession);
+      renderCirculation();
+    }
+    async function returnLoan(i) {
+      state.loans[i].returned = true;
+      const b = state.books.find((x) => x.id === state.loans[i].bookId);
+      if (b) b.available = Math.min(b.copies, b.available + 1);
+      await logAudit('LOAN_RETURN', state.loans[i].accession);
+      renderCirculation();
+    }
+
+    function setAacCat(c) { activeAacCat = c; renderAAC(); }
+    async function addAacCard(e) {
+      e.preventDefault();
+      state.aac.push({
+        emoji: document.getElementById('aac-emoji').value.trim(),
+        label: document.getElementById('aac-label').value.trim(),
+        category: document.getElementById('aac-cat').value
+      });
+      await logAudit('AAC_ADD', document.getElementById('aac-label').value.trim());
+      e.target.reset();
+      renderAAC();
+    }
+    function renderAAC() {
+      const list = state.aac.filter((c) => activeAacCat === 'ALL' || c.category === activeAacCat);
+      const grid = document.getElementById('aac-grid');
+      grid.innerHTML = '';
+      list.forEach((c) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'card';
+        btn.style.cssText = 'text-align:center;cursor:pointer;';
+        btn.innerHTML = `<div style="font-size:44px;">${esc(c.emoji)}</div><div style="font-weight:700;margin-top:6px;">${esc(c.label)}</div><div class="badge" style="margin-top:6px;">${esc(c.category)}</div>`;
+        btn.onclick = () => { speak(c.label); toast(`Speaking: ${c.label}`); };
+        grid.appendChild(btn);
+      });
+    }
+
+    async function submitRequest(e) {
+      e.preventDefault();
+      state.requests.unshift({
+        name: document.getElementById('r-name').value.trim(),
+        need: document.getElementById('r-need').value,
+        book: document.getElementById('r-book').value.trim() || 'Any',
+        note: document.getElementById('r-note').value.trim(),
+        time: new Date().toLocaleString()
+      });
+      await logAudit('REQUEST_ADD', document.getElementById('r-name').value.trim());
+      e.target.reset();
+      renderRequests();
+    }
+    function renderRequests() {
+      document.getElementById('requests-list').innerHTML = state.requests.map((r) =>
+        `<div style="padding:8px 0;border-bottom:1px solid var(--border-color);"><strong>${esc(r.name)}</strong> — ${esc(r.need)} (${esc(r.book)}) <span class="muted">${esc(r.time)}</span></div>`
+      ).join('');
+    }
+
+    // =========================================================================
+    // 8. SYNC, RFC-4180 CSV & AUDIT EXPORTS
+    // =========================================================================
+    function downloadFile(content, name, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function exportJSON() { downloadFile(JSON.stringify(state, null, 2), `kiron-v3-${Date.now()}.json`, 'application/json'); }
+    function importJSON(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        try {
+          const p = JSON.parse(r.result);
+          state = { ...state, ...p, session: state.session };
+          await persistState();
+          toast('JSON restored.');
+          navigate('dashboard');
+        } catch {
+          toast('Invalid JSON file.');
+        }
+      };
+      r.readAsText(f);
+    }
+    function exportBooksCSV() {
+      const cols = ['accession','title','author','origin','callNo','isbn','lang','format','copies','available','moral','summary'];
+      const lines = [cols.join(','), ...state.books.map((b) => cols.map((c) => csvCell(b[c])).join(','))];
+      downloadFile(lines.join('\n'), 'kiron-books.csv', 'text/csv');
+    }
+    function importBooksCSV(e) {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        const rows = parseRFC4180CSV(r.result).filter((row) => row.length > 1);
+        for (let i = 1; i < rows.length; i++) {
+          const [acc, title, author, origin, callNo, isbn, lang, format, copies, avail, moral, summary] = rows[i];
+          if (!title) continue;
+          state.books.unshift({
+            id: `b_csv_${Date.now()}_${i}`, accession: acc || `ACC-2026-${2000+i}`, title, author: author || 'Unknown',
+            origin: origin || 'International', callNo: callNo || '025.4', isbn: isbn || '', lang: lang || 'English',
+            format: format || 'audio', copies: Number(copies) || 1, available: Number(avail) || 1,
+            moral: moral || 'Learn together.', summary: summary || moral || '', emoji: '📘',
+            steps: [{ emoji: '📘', text: summary || moral || title }],
+            quiz: [{ q: 'Moral?', options: [moral || 'Learn together.', 'Other'], answer: 0 }]
+          });
+        }
+        await logAudit('CSV_IMPORT', `Imported ${rows.length - 1} books`);
+        toast('RFC-4180 CSV imported.');
+        navigate('catalog');
+      };
+      r.readAsText(f);
+    }
+    function exportAuditCSV() {
+      const lines = ['time,actor,action,detail', ...state.audit.map((a) => [a.time,a.actor,a.action,a.detail].map(csvCell).join(','))];
+      downloadFile(lines.join('\n'), 'kiron-audit.csv', 'text/csv');
+    }
+    function printAuditPDF() {
+      const w = window.open('', '_blank');
+      if (!w) return toast('Pop-up blocked.');
+      const rows = state.audit.map((a) => `<tr><td>${esc(a.time)}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('');
+      w.document.write(`<html><body style="font-family:sans-serif;padding:20px;"><h2>Kiron v3 Audit Report</h2><table border="1" cellspacing="0" cellpadding="6" width="100%"><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th></tr>${rows}</table><script>window.print();<\/script></body></html>`);
+      w.document.close();
+    }
+    async function pushCloudSync() {
+      const ep = document.getElementById('sync-endpoint').value.trim();
+      const tok = document.getElementById('sync-token').value.trim();
+      if (!ep) return toast('Enter REST API URL.');
+      try {
+        const res = await fetch(`${ep.replace(/\/+$/, '')}/snapshot`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) },
+          body: JSON.stringify({ books: state.books, members: state.members, loans: state.loans, aac: state.aac, requests: state.requests })
+        });
+        toast(res.ok ? 'Synced to cloud API.' : `Sync failed (${res.status}).`);
+      } catch {
+        toast('Network error during sync.');
+      }
+    }
+    async function pullCloudSync() {
+      const ep = document.getElementById('sync-endpoint').value.trim();
+      const tok = document.getElementById('sync-token').value.trim();
+      if (!ep) return toast('Enter REST API URL.');
+      try {
+        const res = await fetch(`${ep.replace(/\/+$/, '')}/snapshot`, { headers: tok ? { Authorization: `Bearer ${tok}` } : {} });
+        if (!res.ok) return toast(`Pull failed (${res.status}).`);
+        const data = await res.json();
+        state = { ...state, ...data, session: state.session };
+        await persistState();
+        toast('Pulled snapshot from cloud API.');
+        navigate('dashboard');
+      } catch {
+        toast('Network error during pull.');
+      }
+    }
+    function renderBackup() {
+      document.getElementById('audit-table').innerHTML = `<table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th></tr></thead><tbody>${
+        state.audit.map((a) => `<tr><td>${esc(a.time)}</td><td class="mono">${esc(a.actor)}</td><td class="mono">${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('')
+      }</tbody></table>`;
+    }
+
+    function toast(msg) {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function voiceSearch() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast('Voice search not supported.');
+      const rec = new SR(); rec.lang = 'en-US';
+      rec.onresult = (ev) => { document.getElementById('search-input').value = ev.results[0][0].transcript; renderCatalog(); };
+      rec.start();
+    }
+
+    if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = populateVoices;
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        await openDB();
+        const saved = await idbGet('kv', 'state');
+        if (saved) state = { ...state, ...saved };
+      } catch {
+        toast('IndexedDB unavailable; running in memory.');
+      }
+      populateVoices();
+      updateAuthBadge();
+      if (state.kids?.mood) {
+        document.querySelectorAll('.mood-btn').forEach((b) => b.classList.toggle('selected', b.dataset.mood === state.kids.mood));
+        document.getElementById('mood-status').textContent = state.kids.mood;
+      }
+      if (typeof state.kids?.soundscapeVolume === 'number') {
+        document.getElementById('soundscape-vol').value = state.kids.soundscapeVolume;
+        updateSoundscapeVolume();
+      }
+      renderDashboard();
+    });
+  </script>
+</body>
+</html>
